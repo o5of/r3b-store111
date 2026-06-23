@@ -61,14 +61,27 @@ async function verifyDiscordRole() {
         userSession.username = data.username;
         userSession.role = data.role;
 
+        // تحديث حالة زر تسجيل الدخول/التحقق في الشريط العلوي
+        const loginLink = document.getElementById('login-link');
+        if (loginLink) {
+            loginLink.innerHTML = `<i class="fas fa-user"></i> ${userSession.username}`;
+            if (userSession.role === 'owner' || userSession.role === 'admin') {
+                loginLink.style.color = 'var(--warning)';
+            } else {
+                loginLink.style.color = 'var(--accent)';
+            }
+        }
+
         // تحديث الصلاحيات وإعادة عرض المنتجات بناءً على رد البوت
         checkPermissions();
         renderStoreProducts();
 
         if (userSession.role === 'owner' || userSession.role === 'admin') {
             showToast(`مرحباً بك يا ${userSession.username}، تم تفعيل لوحة الإدارة بنجاح! 👑`, "success");
+        } else if (userSession.role === 'member') {
+            showToast(`مرحباً بك ${userSession.username} في متجر R3B. رتبتك الحالية: عضو في السيرفر.`, "success");
         } else {
-            showToast(`مرحباً بك ${userSession.username} في متجر R3B. رتبتك الحالية: عضو عام.`, "success");
+            showToast(`مرحباً بك ${userSession.username} في متجر R3B. رتبتك الحالية: زائر خارجي.`, "success");
         }
 
     } catch (error) {
@@ -271,7 +284,7 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// بدء التشغيل التلقائي وفحص الرتبة فور الدخول للموقع مباشرة
+// بدء التشغيل التلقائي وعرض المنتجات للجميع فوراً
 document.addEventListener('DOMContentLoaded', () => {
-    verifyDiscordRole();
+    renderStoreProducts();
 });
