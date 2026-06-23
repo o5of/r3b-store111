@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "name": "لوحة مفاتيح ميكانيكية للبرمجة",
+    "price": 250,
+    "category": "hardware"
+  },
+  {
+    "id": 2,
+    "name": "جهاز محاكي محلي سعة 1TB",
+    "price": 800,
+    "category": "hardware"
+  },
+  {
+    "id": 3,
+    "name": "نظام أتمتة وإدارة المخزون",
+    "price": 450,
+    "category": "software"
+  },
+  {
+    "id": 4,
+    "name": "سكربت فلترة وفحص البيانات",
+    "price": 150,
+    "category": "software"
+  },
+  {
+    "id": 5,
+    "name": "أداة فحص الثغرات القياسية",
+    "price": 300,
+    "category": "hacktools"
+  }
+]

@@ -4,7 +4,7 @@ const ctx = canvas.getContext('2d');
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-const matrixChars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF';
+const matrixChars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒفヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF';
 const fontSize = 14;
 const columns = canvas.width / fontSize;
 const drops = Array(Math.floor(columns)).fill(1);
@@ -26,7 +26,12 @@ setInterval(drawMatrix, 45);
 // رابط الديسكورد الافتراضي للطلب عند الضغط على الأزرار
 const DISCORD_APP_URL = "discord://-";
 
-// بيانات المنتجات الأصلية داخل الموقع
+// تحديد عنوان الـ API تلقائياً (محلي للاختبار، أو سحابي للموقع المرفوع)
+const API_BASE_URL = window.location.hostname === "localhost" || window.location.protocol === "file:"
+    ? "http://localhost:3000/api"
+    : "https://r3b-store.onrender.com/api";
+
+// بيانات المنتجات الأصلية داخل الموقع (مصفوفة احتياطية في حال فشل الاتصال بالخادم)
 let productsData = [
     { id: 1, name: "لوحة مفاتيح ميكانيكية للبرمجة", price: 250, category: "hardware" },
     { id: 2, name: "جهاز محاكي محلي سعة 1TB", price: 800, category: "hardware" },
@@ -41,16 +46,32 @@ let userSession = {
     role: "guest"
 };
 
-// دالة التحقق التلقائي من الرتب بربطها بالبوت وسيرفر Render الخاص بك مجاناً
+// دالة لجلب المنتجات من الخلفية
+async function loadProducts() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/products`);
+        if (response.ok) {
+            productsData = await response.json();
+        }
+    } catch (error) {
+        console.error("Failed to load products from server, using local fallback:", error);
+    }
+    renderStoreProducts();
+}
+
+// دالة التحقق من الرتب بربطها بالبوت وسيرفر Render الخاص بك مجاناً
 async function verifyDiscordRole() {
     const discordTag = prompt("الرجاء إدخال اسم حسابك في ديسكورد (Username) للتحقق من الرتبة والصلاحيات:");
     if (!discordTag) return;
 
     try {
-        showToast("جاري التحقق من رتبتك في سيرفر R3B...", "success");
+        showToast("جاري الاتصال بـ: " + API_BASE_URL, "success");
         
-        // تم استبدال الرابط المحلي برابط سيرفر Render السحابي المباشر الخاص بك
-        const response = await fetch(`https://r3b-store.onrender.com/api/check-role?discordTag=${encodeURIComponent(discordTag)}`);
+        const response = await fetch(`${API_BASE_URL}/check-role?discordTag=${encodeURIComponent(discordTag)}`);
+        if (!response.ok) {
+            const errText = await response.text();
+            throw new Error(`HTTP ${response.status} - ${errText}`);
+        }
         const data = await response.json();
 
         if (data.error) {
@@ -65,7 +86,7 @@ async function verifyDiscordRole() {
         const loginLink = document.getElementById('login-link');
         if (loginLink) {
             loginLink.innerHTML = `<i class="fas fa-user"></i> ${userSession.username}`;
-            if (userSession.role === 'owner' || userSession.role === 'admin') {
+            if (userSession.role === 'owner') {
                 loginLink.style.color = 'var(--warning)';
             } else {
                 loginLink.style.color = 'var(--accent)';
@@ -76,8 +97,10 @@ async function verifyDiscordRole() {
         checkPermissions();
         renderStoreProducts();
 
-        if (userSession.role === 'owner' || userSession.role === 'admin') {
-            showToast(`مرحباً بك يا ${userSession.username}، تم تفعيل لوحة الإدارة بنجاح! 👑`, "success");
+        if (userSession.role === 'owner') {
+            showToast(`مرحباً بك يا فاوندر ${userSession.username}، تم تفعيل لوحة التحكم بنجاح! 👑`, "success");
+        } else if (userSession.role === 'admin') {
+            showToast(`مرحباً بك ${userSession.username} (مشرف)، رتبتك لا تسمح بتعديل المتجر.`, "warning");
         } else if (userSession.role === 'member') {
             showToast(`مرحباً بك ${userSession.username} في متجر R3B. رتبتك الحالية: عضو في السيرفر.`, "success");
         } else {
@@ -86,6 +109,7 @@ async function verifyDiscordRole() {
 
     } catch (error) {
         console.error(error);
+        alert("❌ خطأ أثناء الاتصال بالخادم:\n" + error.toString() + "\n\nالرابط المستدعى:\n" + `${API_BASE_URL}/check-role?discordTag=${discordTag}`);
         showToast("لا يمكن الاتصال ببوت التحقق حالياً", "danger");
     }
 }
@@ -132,8 +156,8 @@ function renderStoreProducts() {
         orderBtn.addEventListener('click', redirectToDiscordApp);
         btnContainer.appendChild(orderBtn);
 
-        // يظهر زر الحذف فقط للمشرفين والمالك إذا أكد البوت رتبتهم
-        if (userSession.role === 'admin' || userSession.role === 'owner') {
+        // يظهر زر الحذف فقط للمالك والفاوندر إذا أكد البوت رتبتهم
+        if (userSession.role === 'owner') {
             const deleteBtn = document.createElement('button');
             deleteBtn.style.cssText = "background: #d92121; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: var(--font-main); display: flex; align-items: center; gap: 6px;";
             deleteBtn.innerHTML = `<i class="fas fa-trash-alt"></i> حذف المنتج`;
@@ -159,31 +183,23 @@ function redirectToDiscordApp() {
 // دالة فحص الصلاحيات وعرض لوحة الإدارة بناء على أدوار الديسكورد
 function checkPermissions() {
     const dashboard = document.getElementById('admin-dashboard');
-    const ownerSection = document.getElementById('owner-section');
     const roleText = document.getElementById('role-text');
     const navAdminLink = document.getElementById('nav-admin-link');
 
     if (!dashboard) return;
 
-    if (userSession.role === 'admin' || userSession.role === 'owner') {
+    if (userSession.role === 'owner') {
         dashboard.style.display = 'block';
         if (navAdminLink) navAdminLink.style.display = 'inline-block';
-
-        if (userSession.role === 'owner') {
-            roleText.textContent = `الرتبة الحالية: المالك العام للموقع R3B (Owner) 👑`;
-            if (ownerSection) ownerSection.style.display = 'block';
-        } else {
-            roleText.textContent = `الرتبة الحالية: مشرف الإدارة (Admin) 🛡️`;
-            if (ownerSection) ownerSection.style.display = 'none';
-        }
+        if (roleText) roleText.textContent = `الرتبة الحالية: المالك / الفاوندر للموقع R3B 👑`;
     } else {
         dashboard.style.display = 'none';
         if (navAdminLink) navAdminLink.style.display = 'none';
     }
 }
 
-// دالة إضافة منتج جديد
-function submitProduct() {
+// دالة إضافة منتج جديد وإرساله للخلفية ليتسجل بشكل دائم
+async function submitProduct() {
     const nameInput = document.getElementById('prod-name');
     const priceInput = document.getElementById('prod-price');
     const categoryInput = document.getElementById('prod-category');
@@ -197,36 +213,74 @@ function submitProduct() {
         return;
     }
 
-    if (userSession.role !== 'admin' && userSession.role !== 'owner') {
-        showToast("خطأ أمني: لا تمتلك الصلاحية لهذه العملية!", "danger");
+    if (userSession.role !== 'owner') {
+        showToast("خطأ أمني: لا تمتلك الصلاحية لهذه العملية (مالك/فاوندر فقط)!", "danger");
         return;
     }
 
-    const newId = productsData.length > 0 ? productsData[productsData.length - 1].id + 1 : 1;
-    productsData.push({ id: newId, name: name, price: price, category: category });
-    
-    renderStoreProducts();
-    showToast(`تمت إضافة منتج "${name}" بنجاح!`, "success");
-    
-    nameInput.value = '';
-    priceInput.value = '';
+    try {
+        showToast("جاري نشر المنتج على السيرفر...", "success");
+        const response = await fetch(`${API_BASE_URL}/products`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                discordTag: userSession.username,
+                name: name,
+                price: price,
+                category: category
+            })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+            showToast(`فشل النشر: ${data.error}`, "danger");
+        } else {
+            showToast(`تم نشر منتج "${name}" بنجاح!`, "success");
+            nameInput.value = '';
+            priceInput.value = '';
+            // إعادة جلب ورسم المنتجات المحدثة
+            await loadProducts();
+        }
+    } catch (error) {
+        console.error(error);
+        showToast("لا يمكن الاتصال بالخادم لنشر المنتج", "danger");
+    }
 }
 
-// دالة الحذف الآمن للمنتجات
-function deleteProduct(productId) {
-    if (userSession.role !== 'admin' && userSession.role !== 'owner') {
-        showToast("إجراء غير مصرح به!", "danger");
+// دالة الحذف الآمن للمنتجات من الخلفية
+async function deleteProduct(productId) {
+    if (userSession.role !== 'owner') {
+        showToast("إجراء غير مصرح به (مالك/فاوندر فقط)!", "danger");
         return;
     }
 
     const confirmAction = confirm("هل أنت متأكد من رغبتك في حذف هذا المنتج نهائياً؟");
-    if (confirmAction) {
-        productsData = productsData.filter(p => p.id !== productId);
-        renderStoreProducts();
-        showToast("تم حذف المنتج بنجاح من الموقع", "success");
+    if (!confirmAction) return;
+
+    try {
+        showToast("جاري حذف المنتج من السيرفر...", "success");
+        const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                discordTag: userSession.username
+            })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+            showToast(`فشل الحذف: ${data.error}`, "danger");
+        } else {
+            showToast("تم حذف المنتج بنجاح من الموقع", "success");
+            await loadProducts();
+        }
+    } catch (error) {
+        console.error(error);
+        showToast("لا يمكن الاتصال بالخادم لحذف المنتج", "danger");
     }
 }
 
+// دالة تفعيل الأكواد (تجريبية محلياً)
 function submitCoupon() {
     const code = document.getElementById('coupon-code').value.trim();
     const pct = parseInt(document.getElementById('coupon-pct').value, 10);
@@ -238,19 +292,47 @@ function submitCoupon() {
     showToast(`تم تفعيل الخصم الخاص بكود [ ${code} ] بنسبة ${pct}%`, "success");
 }
 
-function addAdmin() {
-    if (userSession.role !== 'owner') {
-        showToast("هذا الإجراء متاح للمالك العام فقط!", "danger");
-        return;
-    }
+// دالة إرسال إعلان عبر البوت إلى قناة الديسكورد
+async function sendDiscordAnnouncement() {
+    const channelIdInput = document.getElementById('discord-channel-id');
+    const msgContentInput = document.getElementById('discord-msg-content');
     
-    const username = document.getElementById('admin-user').value.trim();
-    if (!username) {
-        showToast("يرجى إدخل اسم الحساب لترقيته", "danger");
+    const channelId = channelIdInput.value.trim();
+    const message = msgContentInput.value.trim();
+
+    if (!channelId || !message) {
+        showToast("يرجى ملء جميع الحقول لإرسال الرسالة", "danger");
         return;
     }
-    showToast(`تم منح الحساب "${username}" صلاحيات المشرف (Admin) بنجاح`, "success");
-    document.getElementById('admin-user').value = '';
+
+    if (userSession.role !== 'owner') {
+        showToast("خطأ أمني: هذا الإجراء متاح للمالك والفاوندر فقط!", "danger");
+        return;
+    }
+
+    try {
+        showToast("جاري إرسال الرسالة عبر البوت...", "success");
+        const response = await fetch(`${API_BASE_URL}/send-message`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                discordTag: userSession.username,
+                channelId: channelId,
+                message: message
+            })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+            showToast(`فشل الإرسال: ${data.error}`, "danger");
+        } else {
+            showToast("تم إرسال الرسالة إلى القناة بنجاح! 💬", "success");
+            msgContentInput.value = '';
+        }
+    } catch (error) {
+        console.error(error);
+        showToast("لا يمكن الاتصال بالخادم حالياً", "danger");
+    }
 }
 
 // دالة التنبيهات (Toast) المحدثة لحماية الـ DOM
@@ -286,5 +368,5 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 
 // بدء التشغيل التلقائي وعرض المنتجات للجميع فوراً
 document.addEventListener('DOMContentLoaded', () => {
-    renderStoreProducts();
+    loadProducts();
 });

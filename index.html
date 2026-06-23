@@ -59,8 +59,8 @@
 
         <section id="admin-dashboard" class="container" style="display: none; background: var(--bg-secondary); border: 1px solid var(--border); padding: 30px; border-radius: 16px; margin-top: 50px; margin-bottom: 50px;">
             <div class="section-header" style="margin-bottom: 20px;">
-                <h2 style="color: var(--accent);"><i class="fas fa-cogs"></i> لوحة الإدارة والتحكم</h2>
-                <p id="role-text" style="color: var(--warning); font-weight: bold; margin-top: 5px;">الرتبة الحالية: مستعرض</p>
+                <h2 style="color: var(--warning);"><i class="fas fa-crown"></i> لوحة تحكم المالك والفاوندر</h2>
+                <p id="role-text" style="color: var(--warning); font-weight: bold; margin-top: 5px;">الرتبة الحالية: زائر</p>
             </div>
             
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
@@ -79,19 +79,20 @@
                 </div>
 
                 <div style="background: var(--bg-card); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: #fff; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;"><i class="fab fa-discord" style="color: var(--accent);"></i> إرسال إعلان عبر البوت</h3>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <input type="text" id="discord-channel-id" placeholder="آيدي القناة (Channel ID)" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: var(--font-main);">
+                        <textarea id="discord-msg-content" placeholder="اكتب الرسالة الإعلانية هنا..." rows="3" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: var(--font-main); resize: vertical;"></textarea>
+                        <button onclick="sendDiscordAnnouncement()" style="background: var(--warning); color: #000; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 8px; font-family: var(--font-main);">إرسال الرسالة فوراً</button>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-card); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
                     <h3 style="color: #fff; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-tags" style="color: var(--accent);"></i> نظام الخصومات</h3>
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                         <input type="text" id="coupon-code" placeholder="كود الخصم" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: var(--font-main);">
                         <input type="number" id="coupon-pct" placeholder="نسبة الخصم %" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: var(--font-main);">
                         <button onclick="submitCoupon()" style="background: var(--accent); color: #000; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 8px; font-family: var(--font-main);">تفعيل الكود فوراً</button>
-                    </div>
-                </div>
-
-                <div id="owner-section" style="display: none; background: var(--bg-card); padding: 24px; border-radius: 12px; border: 1px solid var(--warning);">
-                    <h3 style="color: var(--warning); margin-bottom: 15px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-crown"></i> رتب المشرفين (المالك فقط)</h3>
-                    <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <input type="text" id="admin-user" placeholder="اسم المستخدم لترقيته" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-family: var(--font-main);">
-                        <button onclick="addAdmin()" style="background: var(--warning); color: #000; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 8px; font-family: var(--font-main);">منح صلاحية مشرف (Admin)</button>
                     </div>
                 </div>
             </div>
@@ -139,6 +140,6 @@
         </div>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>
